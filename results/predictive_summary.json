@@ -1,0 +1,27 @@
+{
+  "target": "numero_pisos",
+  "features": [
+    "ciudad",
+    "tipo_edificio",
+    "sistema_estructural",
+    "antiguedad"
+  ],
+  "train_rows": 12008,
+  "test_rows": 3002,
+  "seed": 42,
+  "metrics": [
+    {
+      "model": "mean_baseline",
+      "MAE": 8.848371571961131,
+      "RMSE": 10.975628825341209,
+      "R2": -0.0016026773462765043
+    },
+    {
+      "model": "random_forest",
+      "MAE": 8.61724129543912,
+      "RMSE": 10.698195600831895,
+      "R2": 0.04839279479263381
+    }
+  ],
+  "scope": "Internal held-out evaluation of constructed records; not a real-world structural or seismic prediction."
+}

@@ -1,53 +1,32 @@
 # Proyecto integrador — Minería de Datos
-**Autor único: Henry David Muñoz Molina**  
-Universidad Santo Tomás, Seccional Tunja · Ingeniería de Datos e Inteligencia Artificial
+**Henry David Muñoz Molina**  
+Universidad Santo Tomás, Tunja · Ingeniería de Datos e Inteligencia Artificial · IDT5A
 
-## Contenido
-- report/Informe_IEEE.pdf: reporte en inglés y formato IEEE, con problema, ODS, arquitectura, método, resultados y referencias.
-- Proyecto_Mineria_Completo.ipynb: nueve etapas ejecutadas con código, salidas y gráficas.
-- analysis.py: limpieza, EDA, selección de k, estabilidad y perfiles.
-- external_data.py: consumo real de API oficial y contraste descriptivo.
-- data/: original, limpio, segmentado y respuesta externa trazable.
-- results/ y figures/: evidencia exportada.
-- CHECKLIST_ENTREGA.md: correspondencia con todos los requisitos suministrados.
+## Descripción
+El proyecto analiza una base de elaboración propia de 15.010 registros de edificaciones en seis ciudades colombianas. El análisis comprende validación y limpieza, exploración estadística, segmentación mediante K-Means, visualización con PCA y un experimento de regresión mediante Random Forest. Su relación con el ODS 11 se centra en la organización y el análisis de información sobre edificaciones.
 
-## Reproducir todo
-Entorno probado: Python 3.12; versiones exactas en requirements.txt y results/environment.json.
+## Resultados
+K-Means identifica dos perfiles de 9.893 y 5.117 registros, con medias de 13,00 y 32,25 pisos y un coeficiente de silueta de 0,2499. Los dos primeros componentes principales explican el 50,09 % de la varianza. Random Forest obtiene un MAE de 8,617 pisos y un R² de 0,0484 en el conjunto de prueba. La comparación con la capa de construcciones de Catastro Bogotá es descriptiva e independiente. Los resultados no constituyen una certificación de seguridad sísmica ni una estimación representativa del parque edificador colombiano.
+
+## Estructura
+- `data/`: datos originales, procesados y respuesta externa archivada.
+- `analysis.py`: limpieza, análisis exploratorio, K-Means, PCA y estabilidad.
+- `external_data.py`: consulta y procesamiento de información catastral.
+- `predictive.py`: regresión y evaluación frente al modelo de referencia.
+- `run_all.py`: ejecución integral.
+- `Proyecto_Mineria_Completo.ipynb`: metodología y resultados.
+- `results/` y `figures/`: resultados numéricos y gráficos.
+- `report/`: artículo IEEE en inglés y código LaTeX.
+- `FUENTES_Y_TRAZABILIDAD.md`: procedencia y alcance de los datos.
+
+## Reproducibilidad
+Entorno evaluado: Python 3.13.5. Las versiones de las dependencias figuran en `requirements.txt` y `results/environment.json`.
+
 ```bash
 python -m pip install -r requirements.txt
 python run_all.py
 ```
-run_all.py establece el directorio del proyecto automáticamente. La réplica usa la respuesta externa archivada, comprueba su hash y no necesita red después de instalar dependencias.
-Para actualizar únicamente la consulta oficial:
-```bash
-python external_data.py --refresh
-```
-Esto sustituye el snapshot y manifiesto por una nueva consulta. El servicio puede cambiar y producir cifras distintas; no mezclar esas cifras con un PDF de una ejecución anterior sin regenerar y revisar el reporte.
 
-## Notebook y Colab
-En Jupyter, abrir el notebook desde esta carpeta y ejecutar todas las celdas. Para Colab, subir el ZIP y ejecutar:
-```python
-from google.colab import files
-uploaded = files.upload()
-import zipfile, os
-with zipfile.ZipFile(next(iter(uploaded))) as z:
-    z.extractall('/content/proyecto')
-os.chdir('/content/proyecto/entrega_mineria')
-!pip -q install -r requirements.txt
-!python run_all.py
-```
-Si Colab pide reiniciar el entorno por paquetes previamente importados, reiniciar y volver a establecer el directorio de trabajo. Para trabajar celda por celda, subir también el notebook y mantener data/ y external_data.py en su directorio de trabajo.
+La ejecución reproduce el análisis y la respuesta oficial archivada sin conexión adicional después de instalar las dependencias. El argumento `--refresh` de `external_data.py` permite obtener una nueva respuesta del servicio externo, independiente del corte de datos del informe.
 
-## Compilar el reporte editable
-En una instalación completa de TeX Live o en Overleaf, conservar la carpeta report/ y las figuras relativas:
-```bash
-cd report
-pdflatex -interaction=nonstopmode Informe_IEEE.tex
-pdflatex -interaction=nonstopmode Informe_IEEE.tex
-```
-IEEEtran.cls se incluye con su aviso de licencia original. El PDF está revisado visualmente. El texto del reporte presenta los resultados de la ejecución entregada; no se recalcula automáticamente al compilar LaTeX.
-
-## Alcance de los datos
-La base de 15.010 registros fue construida . No se declara inventario representativo ni seguridad estructural comprobada. El consumo oficial nuevo está documentado en FUENTES_Y_TRAZABILIDAD.md y no demuestra retrospectivamente el origen del CSV propio.
-Resultados: k=2, silueta muestral 0,2499; grupos de 9.893 y 5.117 registros, principalmente diferenciados por pisos. Al retirar cumplimiento del ajuste, ARI=1 respecto a la partición original. El contraste catastral es independiente y usa unidades y cobertura distintas.
-
+Repositorio: https://github.com/hdmm3006-hue/proyecto-mineria-edificaciones

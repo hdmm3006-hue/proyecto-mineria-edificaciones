@@ -6,7 +6,7 @@ Archivo: data/08_dataset_simplificado.csv. Entregado por el autor para este proy
 Declaración del autor: base de elaboración propia que reúne varias fuentes, incluidas algunas del DANE, y que no está publicada.
 Identidad de bytes: SHA-256 en results/summary.json.
 Transformaciones ejecutadas: analysis.py, con resultados y salidas en el notebook.
-No se recibieron fuentes originales, reglas de generación ni correspondencia por registro. No se atribuyen sus filas al DANE ni se presupone que cada fila sea un edificio observado. El análisis conserva este alcance de conjunto construido.
+Las fuentes originales, las reglas de generación y la correspondencia por registro no están documentadas. No se atribuyen sus filas al DANE ni se presupone que cada fila sea un edificio observado. El análisis conserva este alcance de conjunto construido.
 Las columnas de cumplimiento y potencial no cuentan con definición de construcción verificable. Potencial no participa en el ajuste. Cumplimiento tiene una prueba adicional de exclusión; la partición no cambia al retirarlo.
 
 ## 2. Fuente externa efectivamente consumida
@@ -23,7 +23,7 @@ Uso: contraste descriptivo de la distribución por pisos. No se unen filas indiv
 Atribución: UAECD. No se asigna una licencia de reutilización no verificada.
 
 ## 3. Referencias consultadas
-CEED-DANE y SGC se usan como referencias documentales/candidatas de futuras integraciones, sin afirmar que sus datos ya estén integrados. Enlaces y alcance en FUENTES_OFICIALES_RECOMENDADAS.md.
+CEED-DANE y SGC se usan como referencias documentales/candidatas de futuras integraciones, sin afirmar que sus datos ya estén integrados. Enlaces y alcance en FUENTES_OFICIALES.md.
 
 ## 4. Límite de inferencia
 Ninguna consulta externa aquí implementada certifica el cumplimiento sismorresistente de un inmueble ni valida retrospectivamente las decisiones de creación de la base propia. Comparar distribuciones con cobertura diferente no permite extrapolaciones poblacionales ni juicios individuales de seguridad.

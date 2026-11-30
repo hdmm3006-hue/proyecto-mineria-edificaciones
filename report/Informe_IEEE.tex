@@ -6,12 +6,14 @@
 \usepackage{amsmath,amssymb}
 \usepackage{url}
 \usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
 \title{Exploratory Segmentation of a Constructed Colombian Building Dataset Using K-Means}
-\author{\IEEEauthorblockN{Henry David Muñoz Molina}\IEEEauthorblockA{Data Engineering and Artificial Intelligence\\Universidad Santo Tomás, Tunja, Colombia\\Data Mining -- Integrative Project Progress Report}}
+\author{\IEEEauthorblockN{Henry David Muñoz Molina}\IEEEauthorblockA{Data Engineering and Artificial Intelligence\\Universidad Santo Tomás, Tunja, Colombia\\Data Mining -- Integrative Project Final Report -- IDT5A}}
 \begin{document}
 \maketitle
+\begin{center}\footnotesize Project repository: \url{https://github.com/hdmm3006-hue/proyecto-mineria-edificaciones}\end{center}
 \begin{abstract}
-This work develops a reproducible data-mining pipeline for an author-constructed dataset of 15,010 building records from six Colombian cities. It combines schema validation, data cleaning, exploratory analysis, an initial K-Means baseline and a reproducible official cadastral API query. The supplied file contains no detected missing values or duplicate identifiers; 267 floor-count outliers are retained provisionally and examined through sensitivity analysis. Mixed variables are represented with standardized floor counts, weighted one-hot categories and a binary compliance field. Among two to eight clusters, two maximize sampled silhouette (0.2499), producing groups of 9,893 and 5,117 records with mean floor counts of 13.00 and 32.25. Seed stability is high, but cluster separation is limited and primarily reflects height. Source-level traceability and independent validation remain unresolved. The results describe the constructed dataset and do not establish seismic safety, population representativeness or inspection priorities for actual buildings.
+This work develops a reproducible data-mining pipeline for an author-constructed dataset of 15,010 building records from six Colombian cities. It combines schema validation, data cleaning, exploratory analysis, evaluated K-Means clustering, principal component analysis (PCA), a complementary supervised experiment and a reproducible official cadastral API query. The supplied file contains no detected missing values or duplicate identifiers; 267 floor-count outliers are retained provisionally and examined through sensitivity analysis. Mixed variables are represented with standardized floor counts, weighted one-hot categories and a binary compliance field. Among two to eight clusters, two maximize sampled silhouette (0.2499), producing groups of 9,893 and 5,117 records with mean floor counts of 13.00 and 32.25. Two PCA components explain 50.09\% of the variance. A held-out Random Forest floor-count regression achieves $R^2=0.0484$, indicating limited predictive utility. Seed stability is high, but cluster separation is limited and primarily reflects height. Source-level traceability and independent validation remain unresolved. The results describe the constructed dataset and do not establish seismic safety, population representativeness or inspection priorities for actual buildings.
 \end{abstract}
 \begin{IEEEkeywords}
 Data mining, K-Means, exploratory analysis, mixed data, building profiles, SDG 11.
@@ -25,11 +27,11 @@ This project implements the Data Mining module of the integrative assignment. It
 The question is: what descriptive building profiles emerge from the constructed dataset after transparent preprocessing, and how robust are they to initialization and selected preprocessing decisions?
 The general objective is to characterize and segment the available records. Specific objectives are to (1) validate schema and quality, (2) examine marginal distributions and associations, (3) evaluate alternative cluster counts and (4) interpret results without equating clusters to engineering diagnoses.
 \subsection{SDG 11}
-The work is conceptually aligned with SDG 11, particularly resilient settlements and disaster-related loss reduction under target 11.5 \cite{un}. Organizing information could support later expert review. No SDG indicator, reduction in disaster losses or demonstrated policy impact is estimated here. A future operational system would require verified observations, engineering criteria and institutional validation.
+The work is conceptually aligned with SDG 11, particularly resilient settlements and disaster-related loss reduction under target 11.5 \cite{un}. Organizing information could support later expert review. No SDG indicator, reduction in disaster losses or demonstrated policy impact is estimated here. The present analysis is exploratory rather than an operational engineering assessment.
 
 \section{Dataset and Provenance}
 \subsection{Scope and origin}
-The author describes the dataset as his own construction combining several sources, including information from DANE; the integrated dataset is not publicly published. Exact source titles, URLs, extraction dates, licenses and integration rules were not supplied for this analysis. Consequently, DANE is not cited as the provider of the complete dataset. It remains unverified whether each row represents an observed building, a constructed combination or a simulated case. This limits external validity and must be resolved before making empirical claims about Colombian buildings.
+The author describes the dataset as his own construction combining several sources, including information from DANE; the integrated dataset is shared as an academic project file, not an official inventory. Exact source titles, URLs, extraction dates, licenses and integration rules were not supplied for this analysis. Consequently, DANE is not cited as the provider of the complete dataset. It remains unverified whether each row represents an observed building, a constructed combination or a simulated case. This limits external validity and precludes empirical generalizations about Colombian buildings.
 The input is \texttt{08\_dataset\_simplificado.csv}, containing 15,010 rows and nine columns. The unit encoded by each row is a building record identified by a unique ID. The input hash is recorded in \texttt{results/summary.json}; the original file is preserved.
 \begin{table}[ht]
 \caption{Data dictionary and analytical role}
@@ -50,7 +52,7 @@ Metal-structure potential & Four levels & Profile only\\\bottomrule
 Age bands are 0--10, 11--25, 26--40 and over 40 years. Exact ages, construction years, percentages of reinforced concrete and quantitative compliance indices are not available. They are not fabricated from the categorical fields.
 
 \subsection{Official sources and traceable external data}
-Three official sources were reviewed as candidates, not as verified origins of the supplied rows. DANE's CEED provides construction-related fields and a data dictionary \cite{ceed}; it is the closest candidate for comparing building attributes. The SGC national seismic-hazard map provides territorial context \cite{sgc}. Bogota's cadastral construction layer offers floor count, height and geometry for a city-specific comparison \cite{catastro}. The cadastral service was queried for grouped floor-count statistics and used for an independent descriptive contrast. No building-level join was performed, and the baseline clusters still use only the constructed dataset. Source identifiers, periods and compatible observation units must be established before integration. Neither geographic threat nor a licensing field certifies a building's seismic compliance.
+Three official sources were reviewed as candidates, not as verified origins of the supplied rows. DANE's CEED provides construction-related fields and a data dictionary \cite{ceed}; it is the closest candidate for comparing building attributes. The SGC national seismic-hazard map provides territorial context \cite{sgc}. Bogota's cadastral construction layer offers floor count, height and geometry for a city-specific comparison \cite{catastro}. The cadastral service was queried for grouped floor-count statistics and used for an independent descriptive contrast. No building-level join was performed, and the baseline clusters still use only the constructed dataset. Source identifiers, periods and compatible observation units have not been established for integration. Neither geographic threat nor a licensing field certifies a building's seismic compliance.
 
 \section{Methodology and System Structure}
 \subsection{Reproducible pipeline}
@@ -88,14 +90,14 @@ Cartagena & 1,800 & 22.667\\\bottomrule\end{tabular}\end{table}
 City and threat have bias-corrected Cramér's V approximately 0.9999, indicating near-total association within the file. City--compliance and threat--compliance associations are approximately 0.4314 and 0.4312. The concentration of recorded compliance in Barranquilla and Cartagena, together with zero positive values in three cities, warrants review of source integration and field-construction rules. These patterns do not establish causal relationships or city-level structural safety.
 \begin{figure}[ht]\centering\includegraphics[width=\columnwidth]{../figures/04_associations.png}\caption{Categorical associations. Near-deterministic relationships may reflect construction rules rather than independent evidence.}\end{figure}
 \subsection{Selected clustering solution}
-Two clusters maximize sampled silhouette at 0.2499. The score indicates limited separation; no strongly separated risk classes are claimed. The two-cluster solution also has the lowest Davies--Bouldin and highest Calinski--Harabasz values among the tested candidates. The illustrative five-cluster result is not reproduced by forcing its group count.
+Two clusters maximize sampled silhouette at 0.2499. The score indicates limited separation; no strongly separated risk classes are claimed. The two-cluster solution also has the lowest Davies--Bouldin and highest Calinski--Harabasz values among the tested candidates. 
 \begin{table}[ht]\centering\caption{Internal evaluation on the specified representation}\footnotesize
 \begin{tabular}{rrrrr}\toprule $k$ & Inertia & Silhouette & DB & CH\\\midrule
 2 & 25814.6 & .2499 & 1.509 & 5917.1\\
 3 & 23142.2 & .1567 & 1.937 & 4166.5\\
 4 & 21688.9 & .1212 & 2.202 & 3298.7\\
 5 & 20664.2 & .1165 & 2.382 & 2782.6\\
-6 & 19478.5 & .1369 & 2.196 & 2544.1\\
+6 & 19478.5 & .1369 & 2.195 & 2544.1\\
 7 & 18937.7 & .1270 & 2.215 & 2251.9\\
 8 & 18171.7 & .1352 & 2.078 & 2101.7\\\bottomrule\end{tabular}
 \end{table}
@@ -107,9 +109,19 @@ Share (\%) & 65.91 & 34.09\\
 Mean floors & 13.00 & 32.25\\
 Median floors & 13 & 29\\
 Recorded compliance (\%) & 6.51 & 5.55\\
-Modal metal potential & Media & Alta\\\bottomrule\end{tabular}
+Modal metal potential & Medium & High\\\bottomrule\end{tabular}
 \end{table}
 Both groups share apartments, reinforced concrete, the 26--40-year age band and intermediate threat as their modal categories. The principal separation is therefore height. Neutral labels, ``lower floor-count profile'' and ``higher floor-count profile'', are appropriate; labels such as safe, deficient or rehabilitated are unsupported.
+\subsection{Principal component analysis}
+The first two components explain 50.09\% of the variance of the 19-dimensional feature representation. The projection illustrates the fitted profiles but discards approximately half of the variance; it is not a substitute for evaluation in the original feature space.
+\begin{figure}[ht]\centering\includegraphics[width=\columnwidth]{../figures/06_pca.png}\caption{Two-dimensional PCA projection of a reproducible sample of the fitted clusters.}\end{figure}
+\subsection{Complementary supervised experiment}
+A separate regression experiment estimates recorded floor count from city, building use, structural system and age band. Identifiers, recorded compliance, metal potential and the target itself are excluded from the features. A fixed random 80/20 split (seed 42) yields 12,008 training and 3,002 test records. One-hot encoding is fitted on training data only. A Random Forest with 100 trees and minimum leaf size 20 is compared with a training-mean baseline on the same untouched test set.
+\begin{table}[ht]\centering\caption{Held-out floor-count regression results}\footnotesize
+\begin{tabular}{lrrr}\toprule Model & MAE & RMSE & $R^2$\\\midrule
+Mean baseline & 8.848 & 10.976 & -0.0016\\
+Random Forest & 8.617 & 10.698 & 0.0484\\\bottomrule\end{tabular}\end{table}
+The forest only modestly improves over the baseline. Its low explained variance indicates limited predictive utility; it is not suitable for estimating real building heights or seismic performance. The experiment is complementary to the required clustering module, not an engineering risk model. Code and per-record test predictions are included in the package.
 \subsection{Robustness}
 ARI is 1.000 for each tested alternative seed. IQR clipping also gives ARI 1.000, so the baseline assignment is unchanged in that experiment. Halving the squared-distance weight of floors yields ARI 0.9221, showing strong but incomplete agreement and confirming some dependence on representation. Removing the compliance field at fixed $k=2$ yields ARI 1.0000 relative to the baseline and sampled silhouette 0.2545. These results support computational repeatability within this dataset rather than structural validity.
 
@@ -119,13 +131,13 @@ The contrast is descriptive: a cadastral feature need not correspond to an indep
 \begin{figure}[ht]\centering\includegraphics[width=\columnwidth]{../figures/08_external_comparison.png}\caption{Within-source floor-band shares. Different units and coverage prevent interpreting this as a matched validation sample.}\end{figure}
 
 \section{Discussion and Limitations}
-The pipeline meets the analytical scope of an initial unsupervised-mining advance: it produces auditable preprocessing, broad EDA, fitted clustering, comparative metrics and interpretable outputs. Nevertheless, substantive limitations remain.
-First, provenance is incomplete. The author must identify each source and document the variables extracted, their original aggregation level, join keys and any synthetic or inferred assignments. Second, compliance and metal potential lack verified construction definitions; compliance cannot be treated as certified structural performance. Third, one-hot Euclidean geometry ignores order and engineering meaning in threat and age categories. The chosen metric is transparent but not uniquely correct. Fourth, a single numerical variable strongly influences the groups; future work can compare mixed-data dissimilarities or categorical/mixed clustering algorithms. Fifth, sampled silhouette, seed checks and the sensitivity tests do not replace resampling validation, domain expertise or independent data.
-The source-data table and repository submission remain administrative and evidentiary tasks for the author. The official API-consumption module is complete; publication to the course repository and campus submission are outside the executed local pipeline.
+The final Data Mining module provides auditable preprocessing, broad EDA, fitted clustering, comparative metrics and interpretable outputs. Nevertheless, substantive limitations remain.
+First, the original sources, extracted variables, aggregation levels, join keys and synthetic or inferred assignments are not fully documented. Second, compliance and metal potential lack verified construction definitions; compliance cannot be treated as certified structural performance. Third, one-hot Euclidean geometry ignores order and engineering meaning in threat and age categories. The chosen metric is transparent but not uniquely correct. Fourth, a single numerical variable strongly influences the groups, and alternative mixed-data clustering methods were not evaluated. Fifth, sampled silhouette, seed checks and the sensitivity tests do not replace resampling validation, domain expertise or independent data.
+The existing public project repository is linked above. The final package contains the updated scripts and results. Running \texttt{python run\_all.py} reproduces the local analysis, replays the archived official response and evaluates the supervised experiment. The pipeline was rerun successfully on November 30, 2026, without refreshing the archived external response. Source-level provenance remains incomplete.
 
-\section{Conclusions and Next Steps}
+\section{Conclusions}
 All 15,010 records were retained after validation, with 267 high-floor observations explicitly flagged for source review. The selected two-cluster baseline is stable to tested seeds and clipping, but its limited silhouette and predominantly height-based separation constrain interpretation. The analysis demonstrates reproducible data-mining practice without making unsupported claims about seismic safety.
-The immediate priorities are to complete source traceability, verify field-construction rules, review anomalous compliance patterns and publish the reproducible materials to the course repository. Expert validation and alternative mixed-data methods are subsequent methodological improvements. This report addresses the supplied progress guidelines; it does not assume additional final-project requirements that have not been provided.
+PCA supports visualization, while the complementary supervised experiment shows that the available categorical attributes explain little held-out floor-count variation. The official cadastral comparison further limits claims of representativeness. The completed analytical module is aligned conceptually with SDG 11, target 11.5; it does not quantify disaster-loss reduction. The final report consolidates the Data Mining module in accordance with the final course guidelines \cite{finalcourse}.
 \begin{thebibliography}{9}
 \bibitem{un} United Nations, ``Goal 11: Sustainable cities and communities,'' Department of Economic and Social Affairs. Accessed: Nov. 14, 2026. [Online]. Available: \url{https://sdgs.un.org/goals/goal11}
 \bibitem{kmeans} Scikit-learn developers, ``KMeans,'' API documentation. Accessed: Nov. 14, 2026. [Online]. Available: \url{https://scikit-learn.org/stable/modules/generated/sklearn.cluster.KMeans.html}
@@ -134,5 +146,6 @@ The immediate priorities are to complete source traceability, verify field-const
 \bibitem{ceed} DANE, ``Censo de Edificaciones -- CEED,'' catalog and data dictionary. Accessed: Nov. 14, 2026. [Online]. Available: \url{https://microdatos.dane.gov.co/index.php/catalog/873}
 \bibitem{sgc} Servicio Geologico Colombiano, ``Mapa de Amenaza Sismica Nacional,'' geoservice. Accessed: Nov. 14, 2026. [Online]. Available: \url{https://srvags.sgc.gov.co/arcgis/rest/services/Amenaza_Sismica/Amenaza_Sismica_Nacional/MapServer}
 \bibitem{catastro} Unidad Administrativa Especial de Catastro Distrital, ``Construccion,'' Bogota geographic layer. Accessed: Nov. 14, 2026. [Online]. Available: \url{https://sig.catastrobogota.gov.co/arcgis/rest/services/catastro/construccion/MapServer/0}
+\bibitem{finalcourse} Universidad Santo Tomás, Tunja, ``Final integrative project submission guidelines (semesters IV and V), course handout, Nov. 2026. Supplied by the author.
 \end{thebibliography}
 \end{document}
